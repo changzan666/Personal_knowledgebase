@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local configuration and credentials
+.env
+
+# Local data and model weights
+/chroma_db/
+/models/
+/chunks.json
+/test.txt
+
+# Editor and tool state
+.vscode/
+.idea/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local historical copies
+/semantic_chunker copy.py
+/semantic_chunker_*.py

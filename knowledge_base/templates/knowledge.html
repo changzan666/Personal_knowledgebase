@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChromaDB 知识库</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 32px;
+      background: #f5f7fb;
+      color: #263238;
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 28px;
+    }
+    .back-link {
+      color: #2f80ed;
+      text-decoration: none;
+    }
+    .summary {
+      margin-bottom: 14px;
+      color: #59636e;
+    }
+    .bulk-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .bulk-delete-button {
+      padding: 9px 14px;
+      border: 0;
+      border-radius: 6px;
+      color: #fff;
+      background: #dc3545;
+      cursor: pointer;
+    }
+    .bulk-delete-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+    .select-column {
+      width: 42px;
+      text-align: center;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid #dce2e8;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.06);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+    th, td {
+      padding: 14px 16px;
+      border-bottom: 1px solid #edf0f2;
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    th {
+      background: #f8fafc;
+      color: #46515c;
+      font-weight: 600;
+    }
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+    .empty, .error {
+      padding: 28px;
+      background: #fff;
+      border: 1px solid #dce2e8;
+      border-radius: 10px;
+    }
+    .error {
+      color: #842029;
+      background: #fff5f5;
+      border-color: #f1b7bd;
+    }
+    .id {
+      max-width: 180px;
+      color: #68737d;
+      font-size: 12px;
+      word-break: break-all;
+    }
+    .editable {
+      min-width: 220px;
+    }
+    .editable[contenteditable="true"] {
+      outline: 2px solid #2f80ed;
+      outline-offset: 2px;
+      background: #f8fbff;
+    }
+    .record-actions {
+      white-space: nowrap;
+    }
+    .record-actions button {
+      padding: 7px 12px;
+      margin-right: 6px;
+      border: 0;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+    }
+    .edit-button, .update-button {
+      background: #2f80ed;
+    }
+    .delete-button {
+      background: #dc3545;
+    }
+    .cancel-button {
+      background: #6c757d;
+    }
+    @media (max-width: 600px) {
+      body {
+        padding: 20px 12px;
+      }
+      .header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="header">
+      <h1>ChromaDB 知识库</h1>
+      <a class="back-link" href="/">返回输入页面</a>
+    </div>
+    <div id="summary" class="summary">正在读取数据...</div>
+    <div class="bulk-actions">
+      <button id="bulkDeleteButton" class="bulk-delete-button" type="button" disabled>删除选中</button>
+      <span id="selectedSummary">已选择 0 条</span>
+    </div>
+    <div id="content"></div>
+  </main>
+  <script>
+    const summary = document.getElementById('summary');
+    const content = document.getElementById('content');
+    const bulkDeleteButton = document.getElementById('bulkDeleteButton');
+    const selectedSummary = document.getElementById('selectedSummary');
+
+    function renderRecords(records) {
+      summary.textContent = `共 ${records.length} 个语义内容分块`;
+      selectedSummary.textContent = '已选择 0 条';
+      bulkDeleteButton.disabled = true;
+      if (records.length === 0) {
+        content.innerHTML = '<div class="empty">ChromaDB 中暂时没有保存的内容分块。</div>';
+        return;
+      }
+
+      const rows = records.map((record, index) => `
+        <tr data-id="${escapeHtml(record.id)}">
+          <td class="select-column"><input class="record-checkbox" type="checkbox" aria-label="选择第 ${index + 1} 条记录"></td>
+          <td>${index + 1}</td>
+          <td class="editable content-cell">${escapeHtml(record.content)}</td>
+          <td>${escapeHtml(record.source)}</td>
+          <td class="id">${escapeHtml(record.id)}</td>
+          <td class="record-actions">
+            <button class="edit-button" type="button">修改</button>
+            <button class="delete-button" type="button">删除</button>
+          </td>
+        </tr>
+      `).join('');
+
+      content.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th class="select-column"><input id="selectAllCheckbox" type="checkbox" aria-label="全选记录"></th><th>序号</th><th>内容</th><th>来源</th><th>记录 ID</th><th>操作</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>'"]/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+      }[character]));
+    }
+
+    function setEditing(row, editing) {
+      row.querySelector('.content-cell').contentEditable = editing;
+      row.querySelector('.edit-button').style.display = editing ? 'none' : 'inline-block';
+      row.querySelector('.delete-button').style.display = editing ? 'none' : 'inline-block';
+      if (editing) {
+        row.querySelector('.record-actions').insertAdjacentHTML(
+          'afterbegin',
+          '<button class="update-button" type="button">更新</button><button class="cancel-button" type="button">取消</button>'
+        );
+      } else {
+        row.querySelector('.update-button')?.remove();
+        row.querySelector('.cancel-button')?.remove();
+      }
+    }
+
+    function updateSelectionState() {
+      const checkboxes = [...content.querySelectorAll('.record-checkbox')];
+      const selectedCount = checkboxes.filter(checkbox => checkbox.checked).length;
+      selectedSummary.textContent = `已选择 ${selectedCount} 条`;
+      bulkDeleteButton.disabled = selectedCount === 0;
+      const selectAllCheckbox = content.querySelector('#selectAllCheckbox');
+      if (selectAllCheckbox) {
+        selectAllCheckbox.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+        selectAllCheckbox.indeterminate = selectedCount > 0 && selectedCount < checkboxes.length;
+      }
+    }
+
+    content.addEventListener('change', event => {
+      if (event.target.id === 'selectAllCheckbox') {
+        content.querySelectorAll('.record-checkbox').forEach(checkbox => {
+          checkbox.checked = event.target.checked;
+        });
+      }
+      if (event.target.classList.contains('record-checkbox') || event.target.id === 'selectAllCheckbox') {
+        updateSelectionState();
+      }
+    });
+
+    bulkDeleteButton.addEventListener('click', async () => {
+      const rows = [...content.querySelectorAll('tr[data-id]')];
+      const selectedRows = rows.filter(row => row.querySelector('.record-checkbox').checked);
+      if (!selectedRows.length) return;
+      if (!window.confirm(`确定要删除选中的 ${selectedRows.length} 条 ChromaDB 记录吗？`)) return;
+
+      bulkDeleteButton.disabled = true;
+      try {
+        await Promise.all(selectedRows.map(row => deleteRecord(row.dataset.id)));
+        window.alert(`已删除 ${selectedRows.length} 条记录。`);
+        await loadRecords();
+      } catch (error) {
+        window.alert(error.message || '批量删除失败。');
+        updateSelectionState();
+      }
+    });
+
+    async function deleteRecord(recordId) {
+      const response = await fetch(`/api/knowledge/${encodeURIComponent(recordId)}`, {
+        method: 'DELETE'
+      });
+      const data = await readJsonResponse(response);
+      if (!response.ok) throw new Error(data.error || '删除失败。');
+    }
+
+    content.addEventListener('click', async event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const row = button.closest('tr');
+      if (!row) return;
+
+      if (button.classList.contains('edit-button')) {
+        row.dataset.originalContent = row.querySelector('.content-cell').textContent;
+        setEditing(row, true);
+        return;
+      }
+
+      if (button.classList.contains('cancel-button')) {
+        row.querySelector('.content-cell').textContent = row.dataset.originalContent;
+        setEditing(row, false);
+        return;
+      }
+
+      if (button.classList.contains('delete-button')) {
+        if (!window.confirm('确定要删除这条 ChromaDB 记录吗？')) return;
+        await requestRecord(row.dataset.id, 'DELETE');
+        return;
+      }
+
+      if (button.classList.contains('update-button')) {
+        const contentValue = row.querySelector('.content-cell').textContent.trim();
+        if (!contentValue) {
+          window.alert('内容不能为空。');
+          return;
+        }
+        button.disabled = true;
+        await requestRecord(row.dataset.id, 'PUT', { content: contentValue });
+      }
+    });
+
+    async function requestRecord(recordId, method, body) {
+      try {
+        const response = await fetch(`/api/knowledge/${encodeURIComponent(recordId)}`, {
+          method,
+          headers: body ? { 'Content-Type': 'application/json' } : undefined,
+          body: body ? JSON.stringify(body) : undefined
+        });
+        const data = await readJsonResponse(response);
+        if (!response.ok) throw new Error(data.error || '操作失败。');
+        window.alert(data.message);
+        await loadRecords();
+      } catch (error) {
+        window.alert(error.message || '操作失败。');
+      }
+    }
+
+    async function loadRecords() {
+      const response = await fetch('/api/knowledge');
+      const data = await readJsonResponse(response);
+      if (!response.ok) {
+        throw new Error(data.error || '无法读取 ChromaDB 数据。');
+      }
+      renderRecords(data);
+    }
+
+    async function readJsonResponse(response) {
+      const body = await response.text();
+      try {
+        return JSON.parse(body);
+      } catch {
+        throw new Error(`服务器返回了非 JSON 响应（HTTP ${response.status}）。请重启 Flask 服务后重试。`);
+      }
+    }
+
+    loadRecords()
+      .catch(error => {
+        summary.textContent = '读取失败';
+        content.innerHTML = `<div class="error">${escapeHtml(error.message || '无法读取 ChromaDB 数据。')}</div>`;
+      });
+  </script>
+</body>
+</html>

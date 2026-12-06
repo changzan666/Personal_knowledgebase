@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>家用搜索知识库</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 40px;
+      background: #f5f7fb;
+      color: #333;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 24px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      margin-bottom: 16px;
+      font-size: 26px;
+    }
+    label {
+      display: block;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    textarea {
+      width: 100%;
+      min-height: 260px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid #d0d7de;
+      resize: vertical;
+      font-size: 16px;
+      line-height: 1.6;
+      box-sizing: border-box;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+    .search-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .info {
+      color: #556069;
+      font-size: 14px;
+      min-width: 160px;
+    }
+    button {
+      background-color: #2f80ed;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+    button:hover {
+      background-color: #1c6cd6;
+    }
+    .message {
+      margin-top: 14px;
+      color: #0f5132;
+      background: #d1e7dd;
+      border: 1px solid #badbcc;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: none;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .knowledge-link {
+      display: inline-block;
+      margin-top: 18px;
+      color: #2f80ed;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    .knowledge-link:hover {
+      text-decoration: underline;
+    }
+    .save-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .file-picker {
+      position: relative;
+      width: 100%;
+    }
+    .file-picker input {
+      box-sizing: border-box;
+      width: 100%;
+      padding-right: 48px !important;
+    }
+    .file-clear-button {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      display: none;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      transform: translateY(-50%);
+      border-radius: 50%;
+      background: #e4e8ee;
+      color: #4b5563;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .file-clear-button:hover {
+      background: #d3d9e1;
+      color: #202833;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>家用搜索知识库</h1>
+    <form id="inputForm">
+      <label for="textInput">请输入内容（不超过 10000 个字符）：</label>
+      <textarea id="textInput" maxlength="10000" placeholder="在这里输入任意字符..."></textarea>
+      <label for="fileInput" style="margin-top: 18px; display: block; font-weight: 600;">上传文档或图片（可选）：</label>
+      <div class="file-picker">
+        <input id="fileInput" name="files" type="file" multiple accept=".docx,.pdf,.png,.jpg,.jpeg,.gif" style="width:100%; padding:10px; border-radius: 10px; border:1px solid #d0d7de; background:#fafbfc;" />
+        <button id="clearFilesButton" class="file-clear-button" type="button" aria-label="清除已选择的文件" title="清除已选择的文件">×</button>
+      </div>
+      <div id="fileInfo" class="info" style="margin-top: 8px; color:#4f5a65;">尚未选择文件</div>
+      <div class="actions">
+        <div class="info">
+          已输入：<span id="charCount">0</span>/10000 字符
+        </div>
+        <div class="search-actions">
+          <button type="submit">搜索</button>
+          <button id="directSaveButton" type="button" style="display:none; background:#0d6efd;">直接保存</button>
+        </div>
+      </div>
+    </form>
+    <div id="message" class="message"></div>
+    <div id="result" class="message" style="display:none; background:#eef2ff; color:#1d2b5d; border-color:#c7d2fe;">
+      <strong id="resultSource"></strong>
+      <div id="resultContent" style="margin-top: 10px; white-space: pre-wrap;"></div>
+    </div>
+    <div class="save-actions">
+      <button id="saveButton" type="button" style="display:none; background:#198754;">搜索结果满意，保存</button>
+    </div>
+    <a class="knowledge-link" href="/knowledge">查看 ChromaDB 知识库</a>
+  </div>
+  <script>
+    const textarea = document.getElementById('textInput');
+    const charCount = document.getElementById('charCount');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const clearFilesButton = document.getElementById('clearFilesButton');
+    const form = document.getElementById('inputForm');
+    const message = document.getElementById('message');
+    const result = document.getElementById('result');
+    const resultSource = document.getElementById('resultSource');
+    const resultContent = document.getElementById('resultContent');
+    const saveButton = document.getElementById('saveButton');
+    const directSaveButton = document.getElementById('directSaveButton');
+    let returnedContent = null;
+    let returnedSource = 'web-answer';
+    let imageAnalysisRequestId = 0;
+    let selectedFiles = [];
+
+    if (window.location.protocol === 'file:') {
+      message.textContent = '请通过 HTTP 访问此页面，例如 http://127.0.0.1:8000/ ，而不是直接打开本地文件。';
+      message.style.display = 'block';
+      message.style.backgroundColor = '#fff3cd';
+      message.style.color = '#664d03';
+    }
+
+    function updateDirectSaveVisibility() {
+      directSaveButton.style.display = textarea.value.trim() ? '' : 'none';
+    }
+
+    function updateResultSaveVisibility(visible) {
+      saveButton.style.display = visible ? '' : 'none';
+    }
+
+    updateDirectSaveVisibility();
+    updateResultSaveVisibility(false);
+
+    textarea.addEventListener('input', () => {
+      charCount.textContent = textarea.value.length;
+      returnedContent = null;
+      returnedSource = 'web-answer';
+      updateDirectSaveVisibility();
+      updateResultSaveVisibility(false);
+    });
+
+    function renderSelectedFiles() {
+      if (selectedFiles.length === 0) {
+        fileInfo.textContent = '尚未选择文件';
+        clearFilesButton.style.display = 'none';
+      } else {
+        fileInfo.textContent = `已选择 ${selectedFiles.length} 个文件：${selectedFiles.map(file => file.name).join('、')}`;
+        clearFilesButton.style.display = 'block';
+      }
+    }
+
+    fileInput.addEventListener('change', () => {
+      selectedFiles = Array.from(fileInput.files);
+      renderSelectedFiles();
+      returnedContent = null;
+      returnedSource = 'web-answer';
+      result.style.display = 'none';
+      updateResultSaveVisibility(false);
+      imageAnalysisRequestId++;
+    });
+
+    clearFilesButton.addEventListener('click', () => {
+      fileInput.value = '';
+      selectedFiles = [];
+      renderSelectedFiles();
+      returnedContent = null;
+      returnedSource = 'web-answer';
+      imageAnalysisRequestId++;
+      result.style.display = 'none';
+      updateResultSaveVisibility(false);
+    });
+
+    function isImageFile(file) {
+      return /\.(png|jpe?g|gif)$/i.test(file.name);
+    }
+
+    async function analyzeSelectedImages(images) {
+      const requestId = ++imageAnalysisRequestId;
+      try {
+        const formData = new FormData();
+        formData.append('text', textarea.value);
+        for (const image of images) {
+          formData.append('files', image);
+        }
+        const response = await fetch('/analyze-image', { method: 'POST', body: formData });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || '图片分析失败。');
+        if (requestId !== imageAnalysisRequestId) return null;
+        return data.content;
+      } catch (error) {
+        if (requestId !== imageAnalysisRequestId) return null;
+        message.textContent = error.message || '图片分析失败，请稍后重试。';
+        message.style.display = 'block';
+        message.style.backgroundColor = '#f8d7da';
+        message.style.color = '#842029';
+        return null;
+      }
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const value = textarea.value;
+      const files = [...selectedFiles];
+      const images = files.filter(isImageFile);
+      const hasFiles = files.length > 0;
+
+      if (!value && !hasFiles) {
+        message.textContent = '请输入内容或上传文件后再提交。';
+        message.style.display = 'block';
+        message.style.backgroundColor = '#f8d7da';
+        message.style.color = '#842029';
+        result.style.display = 'none';
+        updateResultSaveVisibility(false);
+        return;
+      }
+      if (value.length > 10000) {
+        message.textContent = '内容长度超出 10000 个字符，请缩减输入。';
+        message.style.display = 'block';
+        message.style.backgroundColor = '#f8d7da';
+        message.style.color = '#842029';
+        result.style.display = 'none';
+        updateResultSaveVisibility(false);
+        return;
+      }
+
+      message.textContent = '正在查询请稍候...';
+      message.style.display = 'block';
+      message.style.backgroundColor = '#fff3cd';
+      message.style.color = '#664d03';
+      result.style.display = 'none';
+      updateResultSaveVisibility(false);
+      returnedContent = null;
+      returnedSource = 'web-answer';
+
+      let imageContent = null;
+      if (images.length) {
+        message.textContent = '正在分析图片内容，请稍候...';
+        imageContent = await analyzeSelectedImages(images);
+        if (!value.trim() && files.every(isImageFile)) {
+          if (imageContent) {
+            message.style.display = 'none';
+            resultSource.textContent = '结果来源：图片视觉分析';
+            resultContent.textContent = imageContent.slice(0, 10000);
+            result.style.display = 'block';
+            returnedContent = imageContent;
+            returnedSource = 'image-analysis';
+            updateResultSaveVisibility(true);
+          }
+          return;
+        }
+        message.textContent = imageContent
+          ? '图片分析完成，正在按原有逻辑查询...'
+          : '图片分析未成功，正在按原有逻辑查询...';
+      }
+
+      try {
+        const formData = new FormData();
+        formData.append('text', value);
+        for (const file of files) {
+          formData.append('files', file);
+        }
+
+        const resp = await fetch('/analyze', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.error || '分析失败，请稍后重试。');
+        }
+
+        message.style.display = 'none';
+        const matchDistances = Array.isArray(data.match_distances) ? data.match_distances : [];
+        resultSource.textContent = data.source === 'chroma'
+          ? `结果来源：ChromaDB（完全匹配，距离 ${Number(matchDistances[0]).toFixed(4)}）`
+          : data.match_count > 0
+            ? `结果来源：大模型（参考 ChromaDB 的 ${data.match_count} 条相近内容，距离 ${matchDistances.map(distance => Number(distance).toFixed(4)).join(', ')}）`
+          : '结果来源：大模型（ChromaDB 未找到相近内容）';
+        const searchOutput = data.output.slice(0, 10000);
+        resultContent.textContent = imageContent
+          ? `图片视觉分析：\n${imageContent}\n\n文本搜索结果：\n${searchOutput}`.slice(0, 10000)
+          : searchOutput;
+        result.style.display = 'block';
+        returnedContent = imageContent
+          ? resultContent.textContent
+          : data.save_content || data.output || value.trim();
+        returnedSource = imageContent ? 'image-analysis' : 'web-answer';
+        updateResultSaveVisibility(Boolean(returnedContent));
+      } catch (error) {
+        const errorText = error.message && error.message.includes('Failed to fetch')
+          ? '无法连接到后台服务。请确保已启动 Flask 服务，并通过 http://127.0.0.1:8000/ 访问页面。'
+          : error.message;
+        message.textContent = errorText;
+        message.style.display = 'block';
+        message.style.backgroundColor = '#f8d7da';
+        message.style.color = '#842029';
+        result.style.display = 'none';
+        updateResultSaveVisibility(false);
+      }
+    });
+
+    function clearPageInputs() {
+      textarea.value = '';
+      charCount.textContent = '0';
+      updateDirectSaveVisibility();
+      fileInput.value = '';
+      selectedFiles = [];
+      renderSelectedFiles();
+      resultSource.textContent = '';
+      resultContent.textContent = '';
+      result.style.display = 'none';
+      updateResultSaveVisibility(false);
+      returnedContent = null;
+      returnedSource = 'web-answer';
+      imageAnalysisRequestId++;
+    }
+
+    async function saveContent(
+      content,
+      direct = false,
+      source = 'web-answer',
+      button = saveButton,
+      clearOnSuccess = true
+    ) {
+      if (!content) {
+        message.textContent = '请输入要保存的知识内容。';
+        message.style.display = 'block';
+        message.style.backgroundColor = '#f8d7da';
+        message.style.color = '#842029';
+        return false;
+      }
+      button.disabled = true;
+      try {
+        const resp = await fetch(direct ? '/save-content-direct' : '/save-content', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content, source })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || '保存失败。');
+        message.textContent = data.message;
+        message.style.display = 'block';
+        message.style.backgroundColor = '#d1e7dd';
+        message.style.color = '#0f5132';
+        if (clearOnSuccess) clearPageInputs();
+        return true;
+      } catch (error) {
+        message.textContent = error.message;
+        message.style.display = 'block';
+        message.style.backgroundColor = '#f8d7da';
+        message.style.color = '#842029';
+        return false;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    saveButton.addEventListener('click', () => {
+      const content = returnedContent || textarea.value.trim();
+      saveContent(content, true, returnedSource, saveButton);
+    });
+
+    async function saveUploadedFiles(files, clearOnSuccess = true) {
+      const formData = new FormData();
+      for (const file of files) {
+        formData.append('files', file);
+      }
+      directSaveButton.disabled = true;
+      message.textContent = '正在解析文件并生成向量，首次保存可能需要较长时间，请不要关闭页面...';
+      message.style.display = 'block';
+      message.style.backgroundColor = '#fff3cd';
+      message.style.color = '#664d03';
+      try {
+        const response = await fetch('/save-uploaded-direct', { method: 'POST', body: formData });
+        const body = await response.text();
+        let data;
+        try {
+          data = JSON.parse(body);
+        } catch {
+          throw new Error(`服务器返回了非 JSON 响应（HTTP ${response.status}）。`);
+        }
+        if (!response.ok) throw new Error(data.error || '文件保存失败。');
+        message.textContent = data.message;
+        message.style.backgroundColor = '#d1e7dd';
+        message.style.color = '#0f5132';
+        if (clearOnSuccess) clearPageInputs();
+        return true;
+      } catch (error) {
+        message.textContent = error.message || '文件保存失败。';
+        message.style.backgroundColor = '#f8d7da';
+        message.style.color = '#842029';
+        return false;
+      } finally {
+        directSaveButton.disabled = false;
+      }
+    }
+
+    directSaveButton.addEventListener('click', async () => {
+      const files = [...selectedFiles];
+      const images = files.filter(isImageFile);
+      if (images.length) {
+        const imageContent = returnedContent;
+        if (!imageContent) {
+          message.textContent = '请先点击“搜索”分析图片，再保存分析结果。';
+          message.style.display = 'block';
+          message.style.backgroundColor = '#fff3cd';
+          message.style.color = '#664d03';
+          return;
+        }
+        const documents = files.filter(file => !isImageFile(file));
+        if (documents.length && !await saveUploadedFiles(documents, false)) return;
+        const saved = await saveContent(
+          imageContent,
+          true,
+          returnedSource,
+          directSaveButton,
+          false
+        );
+        if (saved) clearPageInputs();
+        return;
+      }
+      if (files.length > 0) {
+        await saveUploadedFiles(files);
+        return;
+      }
+      saveContent(textarea.value.trim(), true, 'web-answer', directSaveButton);
+    });
+  </script>
+</body>
+</html>

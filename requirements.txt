@@ -1,0 +1,10 @@
+flask
+openai
+pillow
+pytesseract
+chromadb
+torch
+transformers
+PyPDF2
+python-docx
+python-dotenv
