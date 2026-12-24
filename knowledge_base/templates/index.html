@@ -6,22 +6,40 @@
   <title>家用搜索知识库</title>
   <style>
     body {
-      font-family: Arial, sans-serif;
-      margin: 40px;
-      background: #f5f7fb;
-      color: #333;
+      font-family: "Segoe UI", Arial, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      padding: 40px 20px;
+      box-sizing: border-box;
+      background: #f4f3ec;
+      color: #26352f;
     }
     .container {
-      max-width: 760px;
+      position: relative;
+      max-width: 780px;
       margin: 0 auto;
-      padding: 24px;
-      background: #fff;
-      border-radius: 12px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+      padding: 28px;
+      background: #fffdfa;
+      border: 1px solid #dde3dc;
+      border-top: 5px solid #174c3a;
+      border-radius: 8px;
+      box-shadow: 0 16px 36px rgba(41, 67, 53, 0.12);
+    }
+    .container::before {
+      content: "\273F";
+      position: absolute;
+      top: 18px;
+      right: 22px;
+      color: #c79a38;
+      font-size: 24px;
+      line-height: 1;
     }
     h1 {
-      margin-bottom: 16px;
-      font-size: 26px;
+      margin: 2px 44px 20px 0;
+      color: #174c3a;
+      font-size: 28px;
+      line-height: 1.25;
+      letter-spacing: 0;
     }
     label {
       display: block;
@@ -38,6 +56,14 @@
       font-size: 16px;
       line-height: 1.6;
       box-sizing: border-box;
+      background: #fff;
+      color: #26352f;
+    }
+    textarea:focus,
+    .file-input:focus {
+      outline: 2px solid #174c3a;
+      outline-offset: 2px;
+      border-color: #174c3a;
     }
     .actions {
       display: flex;
@@ -58,24 +84,28 @@
       min-width: 160px;
     }
     button {
-      background-color: #2f80ed;
+      background: #174c3a;
       color: #fff;
       border: none;
-      border-radius: 999px;
-      padding: 12px 24px;
+      border-radius: 6px;
+      padding: 11px 20px;
       font-size: 16px;
       cursor: pointer;
       transition: background-color 0.2s ease;
     }
     button:hover {
-      background-color: #1c6cd6;
+      background: #0f3a2c;
+    }
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
     }
     .message {
       margin-top: 14px;
       color: #0f5132;
       background: #d1e7dd;
-      border: 1px solid #badbcc;
-      border-radius: 10px;
+      border: 1px solid #b7cdbf;
+      border-radius: 6px;
       padding: 12px 14px;
       display: none;
       white-space: pre-wrap;
@@ -84,9 +114,10 @@
     .knowledge-link {
       display: inline-block;
       margin-top: 18px;
-      color: #2f80ed;
+      color: #174c3a;
       text-decoration: none;
-      font-size: 14px;
+      font-size: 15px;
+      font-weight: 700;
     }
     .knowledge-link:hover {
       text-decoration: underline;
@@ -105,7 +136,31 @@
     .file-picker input {
       box-sizing: border-box;
       width: 100%;
-      padding-right: 48px !important;
+      padding: 10px 48px 10px 10px;
+      border-radius: 6px;
+      border: 1px solid #c9d3cc;
+      background: #fff;
+    }
+    #directSaveButton {
+      background: #b64642;
+    }
+    #directSaveButton:hover {
+      background: #963936;
+    }
+    #saveButton {
+      background: #c79a38;
+      color: #26352f;
+    }
+    #saveButton:hover {
+      background: #b58a2e;
+    }
+    #result {
+      background: #f7f8f2;
+      color: #26352f;
+      border-color: #d3dacd;
+    }
+    #resultSource {
+      color: #174c3a;
     }
     .file-clear-button {
       position: absolute;
@@ -117,14 +172,40 @@
       padding: 0;
       transform: translateY(-50%);
       border-radius: 50%;
-      background: #e4e8ee;
-      color: #4b5563;
+      background: #e9eee9;
+      color: #526158;
       font-size: 20px;
       line-height: 1;
     }
     .file-clear-button:hover {
-      background: #d3d9e1;
-      color: #202833;
+      background: #d9e1da;
+      color: #26352f;
+    }
+    @media (max-width: 600px) {
+      body {
+        padding: 20px 12px;
+      }
+      .container {
+        padding: 20px 16px;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      textarea {
+        min-height: 220px;
+      }
+      .actions {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      .search-actions,
+      .save-actions {
+        width: 100%;
+      }
+      .search-actions button,
+      .save-actions button {
+        flex: 1;
+      }
     }
   </style>
 </head>
@@ -136,7 +217,7 @@
       <textarea id="textInput" maxlength="10000" placeholder="在这里输入任意字符..."></textarea>
       <label for="fileInput" style="margin-top: 18px; display: block; font-weight: 600;">上传文档或图片（可选）：</label>
       <div class="file-picker">
-        <input id="fileInput" name="files" type="file" multiple accept=".docx,.pdf,.png,.jpg,.jpeg,.gif" style="width:100%; padding:10px; border-radius: 10px; border:1px solid #d0d7de; background:#fafbfc;" />
+        <input id="fileInput" class="file-input" name="files" type="file" multiple accept=".docx,.pdf,.png,.jpg,.jpeg,.gif" />
         <button id="clearFilesButton" class="file-clear-button" type="button" aria-label="清除已选择的文件" title="清除已选择的文件">×</button>
       </div>
       <div id="fileInfo" class="info" style="margin-top: 8px; color:#4f5a65;">尚未选择文件</div>
@@ -146,17 +227,17 @@
         </div>
         <div class="search-actions">
           <button type="submit">搜索</button>
-          <button id="directSaveButton" type="button" style="display:none; background:#0d6efd;">直接保存</button>
+          <button id="directSaveButton" type="button" style="display:none;">直接保存</button>
         </div>
       </div>
     </form>
     <div id="message" class="message"></div>
-    <div id="result" class="message" style="display:none; background:#eef2ff; color:#1d2b5d; border-color:#c7d2fe;">
+    <div id="result" class="message" style="display:none;">
       <strong id="resultSource"></strong>
       <div id="resultContent" style="margin-top: 10px; white-space: pre-wrap;"></div>
     </div>
     <div class="save-actions">
-      <button id="saveButton" type="button" style="display:none; background:#198754;">搜索结果满意，保存</button>
+      <button id="saveButton" type="button" style="display:none;">搜索结果满意，保存</button>
     </div>
     <a class="knowledge-link" href="/knowledge">查看 ChromaDB 知识库</a>
   </div>
