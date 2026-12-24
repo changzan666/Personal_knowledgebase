@@ -8,13 +8,20 @@
     body {
       margin: 0;
       padding: 32px;
-      background: #f5f7fb;
-      color: #263238;
-      font-family: Arial, sans-serif;
+      box-sizing: border-box;
+      background: #f4f3ec;
+      color: #26352f;
+      font-family: "Segoe UI", Arial, sans-serif;
     }
     .container {
-      max-width: 1100px;
+      max-width: 1160px;
       margin: 0 auto;
+      padding: 24px;
+      background: #fffdfa;
+      border: 1px solid #dde3dc;
+      border-top: 5px solid #174c3a;
+      border-radius: 8px;
+      box-shadow: 0 16px 36px rgba(41, 67, 53, 0.12);
     }
     .header {
       display: flex;
@@ -25,11 +32,22 @@
     }
     h1 {
       margin: 0;
+      color: #174c3a;
       font-size: 28px;
+      letter-spacing: 0;
+    }
+    h1::before {
+      content: "\273F";
+      margin-right: 8px;
+      color: #c79a38;
     }
     .back-link {
-      color: #2f80ed;
+      color: #174c3a;
       text-decoration: none;
+      font-weight: 700;
+    }
+    .back-link:hover {
+      text-decoration: underline;
     }
     .summary {
       margin-bottom: 14px;
@@ -46,8 +64,11 @@
       border: 0;
       border-radius: 6px;
       color: #fff;
-      background: #dc3545;
+      background: #b64642;
       cursor: pointer;
+    }
+    .bulk-delete-button:hover {
+      background: #963936;
     }
     .bulk-delete-button:disabled {
       cursor: not-allowed;
@@ -60,9 +81,9 @@
     .table-wrap {
       overflow-x: auto;
       background: #fff;
-      border: 1px solid #dce2e8;
-      border-radius: 10px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.06);
+      border: 1px solid #d9e0d9;
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(41, 67, 53, 0.08);
     }
     table {
       width: 100%;
@@ -71,7 +92,7 @@
     }
     th, td {
       padding: 14px 16px;
-      border-bottom: 1px solid #edf0f2;
+      border-bottom: 1px solid #edf0ec;
       text-align: left;
       vertical-align: top;
       line-height: 1.6;
@@ -79,8 +100,8 @@
       overflow-wrap: anywhere;
     }
     th {
-      background: #f8fafc;
-      color: #46515c;
+      background: #f5f7f2;
+      color: #46584f;
       font-weight: 600;
     }
     tbody tr:last-child td {
@@ -89,8 +110,8 @@
     .empty, .error {
       padding: 28px;
       background: #fff;
-      border: 1px solid #dce2e8;
-      border-radius: 10px;
+      border: 1px solid #d9e0d9;
+      border-radius: 8px;
     }
     .error {
       color: #842029;
@@ -107,7 +128,7 @@
       min-width: 220px;
     }
     .editable[contenteditable="true"] {
-      outline: 2px solid #2f80ed;
+      outline: 2px solid #174c3a;
       outline-offset: 2px;
       background: #f8fbff;
     }
@@ -123,10 +144,10 @@
       cursor: pointer;
     }
     .edit-button, .update-button {
-      background: #2f80ed;
+      background: #174c3a;
     }
     .delete-button {
-      background: #dc3545;
+      background: #b64642;
     }
     .cancel-button {
       background: #6c757d;
